@@ -1,0 +1,36 @@
+ObjC.import("EventKit");
+ObjC.import("Foundation");
+function run() {
+  var store = $.EKEventStore.alloc.init;
+  var cals = store.calendarsForEntityType(1);
+  var pred = store.predicateForRemindersInCalendars(cals);
+  var res = null, done = false;
+  store.fetchRemindersMatchingPredicateCompletion(pred, function (r) { res = r; done = true; });
+  var rl = $.NSRunLoop.currentRunLoop;
+  var dl = Date.now() + 8000;
+  while (!done && Date.now() < dl) {
+    rl.runModeBeforeDate($.NSDefaultRunLoopMode, $.NSDate.dateWithTimeIntervalSinceNow(0.1));
+  }
+  var out = [];
+  if (res) {
+    for (var i = 0; i < res.count; i++) {
+      var r = res.objectAtIndex(i);
+      if (r.completed) continue;
+      var dc = r.dueDateComponents;
+      if (!dc || dc.isNil()) continue;
+      // 注意：EKReminder 的 recurrenceRule（单数）常年为 nil，
+      // 真正的循环规则在 recurrenceRules 数组里。
+      var freq = "none", interval = 1;
+      var rules = r.recurrenceRules;
+      if (rules && !rules.isNil() && rules.count > 0) {
+        var rule = rules.objectAtIndex(0);
+        freq = String(rule.frequency);
+        interval = Number(rule.interval);
+      }
+      out.push({ title: r.title.js, y: Number(dc.year), m: Number(dc.month),
+                 d: Number(dc.day), h: Number(dc.hour), mi: Number(dc.minute),
+                 freq: freq, interval: interval });
+    }
+  }
+  return JSON.stringify(out);
+}

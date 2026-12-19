@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+node_modules/
+dist/
+build/
+managed_components/
+.DS_Store
+*.bak*
+*.log
+tmp/
+data/
+models/
+funasr-runtime-resources/

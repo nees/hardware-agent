@@ -1,0 +1,98 @@
+# hardware-agent 最小配置示例
+# 用法：在 server/ 目录执行：cp config.example.yaml data/.config.yaml，然后按注释修改。
+# 说明：config.yaml 是完整默认配置，data/.config.yaml 只需要写你要覆盖的项，
+# 服务端启动时会做深度合并（data/.config.yaml 优先）。
+# 不要提交 data/.config.yaml 到 Git（已被 .gitignore 忽略）。
+
+server:
+  ip: 0.0.0.0
+  port: 8000
+  http_port: 8003
+  # OTA 返回给设备的 WebSocket / 视觉分析地址：改成你这台电脑的地址；
+  # 需要 TLS 时可写 wss://你的域名/xiaozhi/v1/ 或 https://…/mcp/vision/explain
+  websocket: ws://192.168.1.4:8000/xiaozhi/v1/
+  vision_explain: http://192.168.1.4:8003/mcp/vision/explain
+  timezone_offset: +8
+  auth:
+    enabled: false
+  # 走 MQTT 网关时填写：mqtt_gateway 是 MQTT 协议端口（默认 1883，不是网关管理端口 8007）
+  # 只用 WebSocket 直连可保持 null
+  mqtt_gateway: 192.168.1.4:1883
+  # 与 gateway/.env 的 MQTT_SIGNATURE_KEY 保持一致
+  mqtt_signature_key: "你的 MQTT 签名密钥（与 gateway 相同）"
+  udp_gateway: 192.168.1.4:8884
+
+selected_module:
+  VAD: SileroVAD
+  ASR: FunASR
+  LLM: DeepSeekLLM
+  VLLM: OllamaVisionLLM
+  TTS: EdgeTTS          # 想用本地 MOSS：改成 MossNanoTTS，并打开下面 TTS.MossNanoTTS 注释
+  Memory: nomem
+  Intent: function_call
+
+# ---- 大模型：至少填一个可用的 API key ----
+LLM:
+  DeepSeekLLM:
+    type: openai
+    model_name: deepseek-chat
+    base_url: https://api.deepseek.com
+    api_key: "sk-你的-deepseek-api-key"
+    max_tokens: 400
+    timeout: 20          # 秒；超时后由 ResilientLLM 切备用模型（需要配置 fallback 链）
+  # 可选：本地 Ollama 视觉模型（不接摄像头/视觉可不配）
+  # OllamaVisionLLM:
+  #   type: openai
+  #   model_name: gemma4:e4b
+  #   base_url: http://127.0.0.1:11434/v1
+  #   api_key: ollama
+  #   max_tokens: 1024
+
+# ---- 可选：本地视觉模型（selected_module.VLLM > OllamaVisionLLM 时使用）----
+VLLM:
+  OllamaVisionLLM:
+    type: openai
+    model_name: gemma4:e4b
+    base_url: http://127.0.0.1:11434/v1
+    api_key: ollama
+    max_tokens: 1024
+
+# ---- TTS ----
+TTS:
+  EdgeTTS:
+    voice: zh-CN-XiaoxiaoNeural
+  # 本地 MOSS-TTS-Nano（需要先按 docs/MODELS.md 下载模型）
+  # MossNanoTTS:
+  #   type: moss_nano_local
+  #   model_dir: models/MOSS-TTS-Nano-100M-ONNX
+  #   voices: [Junhao, Zhiming, Weiguo, Xiaoyu, Yuewen, Lingyu]
+  #   voice: Yuewen
+  #   num_threads: 4
+  #   output_dir: tmp/
+
+# ---- 通知服务（屏幕渲染 / 播报 / 设备状态）----
+notify:
+  enabled: true
+  port: 8004
+  # 设备访问通知服务的地址（拼播报音频 audio_url 用）。
+  # 留空则用本机 IP；设备从其它地址访问时，填设备实际能访问到的地址。
+  # base_url: https://xiaozhi.example.com
+  max_text_len: 300
+  audio_ttl_seconds: 600
+  reminder_template: "时间到了，该{text}了。"
+
+# 设备没说话多久就结束对话后回待机（秒）。
+# 长连接（close_connection_no_voice_time 很大）时，配合固件 2.7.11+ 的 system/idle，
+# 静默到点先让小智道别，再回待机但保持 WS 连接（空闲也能收主动播报）。
+# idle_after_silence_seconds: 120
+
+# ---- 可选：天气插件（和风天气）----
+# plugins:
+#   get_weather:
+#     api_host: "你的和风天气 API Host"
+#     api_key: "你的和风天气 API Key"
+#     default_location: "上海"
+
+# ---- 可选：系统提示词（不写则使用 config.yaml 中的默认角色）----
+# prompt: |
+#   你是小智，用户的私人助理。回答会被念出来，请简短、自然、适合语音朗读。

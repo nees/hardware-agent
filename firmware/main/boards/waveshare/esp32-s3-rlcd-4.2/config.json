@@ -1,0 +1,17 @@
+{
+    "manufacturer": "waveshare",
+    "type": "esp32-s3-rlcd-4.2",
+    "target": "esp32s3",
+    "builds": [
+        {
+            "name": "esp32-s3-rlcd-4.2",
+            "sdkconfig_append": [
+                "CONFIG_USE_WECHAT_MESSAGE_STYLE=n",
+                "CONFIG_USE_DEVICE_AEC=y",
+                "CONFIG_USE_MULTILINE_CHAT_MESSAGE=y",
+                "CONFIG_LV_DEF_REFR_PERIOD=16",
+                "CONFIG_FREERTOS_HZ=1000"
+            ]
+        }
+    ]
+}
